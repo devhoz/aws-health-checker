@@ -1,0 +1,21 @@
+# Virtual environment
+venv/
+bin/
+lib/
+include/
+pyvenv.cfg
+
+# Python cache
+__pycache__/
+*.pyc
+
+# AWS credentials
+*.pem
+.aws/
+
+# OS files
+.DS_Store
+
+# Practice files
+practice.py
+*.swp
