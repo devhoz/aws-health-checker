@@ -1,9 +1,13 @@
 from flask import Flask, jsonify
 import boto3
+import redis
+import json
 from datetime import datetime
 import uuid
 
 app = Flask(__name__)
+cache = redis.Redis(host='localhost', port=6379)
+CACHE_TTL = 60
 
 def get_account_id(session):
     sts = session.client('sts')
@@ -27,6 +31,12 @@ def home():
 
 @app.route('/health')
 def health():
+    cached = cache.get('health_report')
+    if cached:
+        data = json.loads(cached)
+        data['source'] = 'cache'
+        return jsonify(data)
+
     session = boto3.Session(region_name='us-east-1')
     account_id = get_account_id(session)
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -41,6 +51,8 @@ def health():
     }
 
     save_to_dynamodb(session, report)
+    cache.setex('health_report', CACHE_TTL, json.dumps(report))
+    report['source'] = 'aws_api'
     return jsonify(report)
 
 @app.route('/history')
