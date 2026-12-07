@@ -1,6 +1,7 @@
 from flask import Flask, jsonify
 import boto3
 from datetime import datetime
+import uuid
 
 app = Flask(__name__)
 
@@ -15,6 +16,11 @@ def check_s3(session):
     buckets = response['Buckets']
     return len(buckets)
 
+def save_to_dynamodb(session, report):
+    dynamodb = session.resource('dynamodb')
+    table = dynamodb.Table('cloudpulse-health-checks')
+    table.put_item(Item=report)
+
 @app.route('/')
 def home():
     return jsonify({"status": "running", "message": "CloudPulse Health API"})
@@ -27,12 +33,23 @@ def health():
     bucket_count = check_s3(session)
 
     report = {
+        "check_id": str(uuid.uuid4()),
         "account_id": account_id,
         "region": "us-east-1",
         "timestamp": timestamp,
         "s3_buckets": bucket_count
     }
+
+    save_to_dynamodb(session, report)
     return jsonify(report)
+
+@app.route('/history')
+def history():
+    session = boto3.Session(region_name='us-east-1')
+    dynamodb = session.resource('dynamodb')
+    table = dynamodb.Table('cloudpulse-health-checks')
+    response = table.scan()
+    return jsonify(response['Items'])
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
