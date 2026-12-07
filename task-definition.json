@@ -5,6 +5,7 @@
   "cpu": "256",
   "memory": "512",
   "executionRoleArn": "arn:aws:iam::211125307172:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::211125307172:role/cloudpulse-task-role",
   "containerDefinitions": [
     {
       "name": "cloudpulse",
